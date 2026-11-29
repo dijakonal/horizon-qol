@@ -240,15 +240,20 @@ bindings = [
   { name = "vehicle", ty = "&horizon_client::mobs::Mob", value = "vehicle" },
 ]
 
-# The lunge swap: the swap resets the attack charge when it starts (the
-# client doesn't predict the swap), so a lunge right after a swap can't fly
-# on the client's old charge and get pulled back by the server's refusals.
+# The lunge swap: the remote jab's charge gate used a tolerance of 0 while the
+# server's own check allows 5, so a jab charged a few ticks later than the
+# client thought never sent — and the Lunge never launched. The client now
+# gates with the server's tolerance.
 [[native.mixin]]
-id = "lunge_swap"
-target = "horizon_client::game::remote::Game<'_>::remote_swap_hands"
-kind = "HEAD"
-helper = "src/mixins/lunge_swap.rs"
+id = "jab_charge"
+target = "horizon_client::game::remote::interaction_actions::Game<'_>::remote_start_attack_inner"
+kind = "MODIFY_EXPRESSION_VALUE"
+selector = "self.cannot_attack_with_item(self.hand_strength.ticker, 0)"
+require = 1
+ordinal = 0
+helper = "src/mixins/jab_charge.rs"
 bindings = [
+  { name = "value", ty = "bool", value = "$value" },
   { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
 ]
 
