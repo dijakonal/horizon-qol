@@ -44,19 +44,19 @@ fn horizon_qol_chat_heads_draw(
             .take(4)
             .find_map(|w| skins.get(&format!("name:{}", w.to_ascii_lowercase())).cloned())
     };
-    // Where the chat was drawn: moved right as `chat_heads_room.rs` moved it.
-    let shift = 12.0 * game.ui.chat.options.scale as f32;
-    let mut out = vec![GuiDraw::Push(vec![PoseOp::Translate(
-        offset[0] + shift,
-        offset[1],
-    )])];
+    // The faces ride the chat's own transform: the offset the room hook made
+    // (`customize_chat_overlay`), in the chat's scale — so a face at `x - 12`
+    // lands in the room the text left, at the text's height, fading with it.
+    let scale = game.ui.chat.options.scale as f32;
+    let mut out = vec![
+        GuiDraw::Push(vec![PoseOp::Translate(offset[0], offset[1])]),
+        GuiDraw::Push(vec![PoseOp::Scale(scale, scale)]),
+    ];
     let mut any = false;
     for draw in game.ui.chat.layout(batch.height as i32, now, focused) {
         match draw {
-            GuiDraw::Push(_) | GuiDraw::Pop => out.push(draw),
             GuiDraw::Text { text, x, y, color, .. } => {
-                let Some(skin) = sender_skin(&text).filter(|s| atlas.sprites.contains_key(s))
-                else {
+                let Some(skin) = sender_skin(&text).filter(|s| atlas.sprites.contains_key(s)) else {
                     continue;
                 };
                 let tint = (color & 0xFF00_0000) | 0x00FF_FFFF;
@@ -77,6 +77,7 @@ fn horizon_qol_chat_heads_draw(
             _ => {}
         }
     }
+    out.push(GuiDraw::Pop);
     out.push(GuiDraw::Pop);
     if any {
         horizon_client::hud_layout::paint(batch, atlas, &out);

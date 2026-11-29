@@ -28,6 +28,8 @@ fn horizon_qol_locator_heads(
         .collect();
     let mut out = Vec::with_capacity(draws.len());
     for draw in draws {
+        // Only the game's own round dots become faces; a server-styled waypoint
+        // icon keeps its sprite.
         let head = match &draw {
             GuiDraw::Sprite {
                 sprite,
@@ -37,10 +39,12 @@ fn horizon_qol_locator_heads(
                 h: 9,
                 color,
                 ..
-            } if !sprite.contains("arrow") => players
-                .iter()
-                .find(|(c, skin)| c == color && atlas.sprites.contains_key(skin.as_str()))
-                .map(|(c, skin)| (*x, *y, *c, (*skin).clone())),
+            } if sprite.starts_with("hud/locator_bar_dot") => {
+                players
+                    .iter()
+                    .find(|(c, skin)| c == color && atlas.sprites.contains_key(skin.as_str()))
+                    .map(|(c, skin)| (*x, *y, *c, (*skin).clone()))
+            }
             _ => None,
         };
         let Some((x, y, colour, skin)) = head else {
