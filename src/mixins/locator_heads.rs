@@ -29,7 +29,9 @@ fn horizon_qol_locator_heads(
     let mut out = Vec::with_capacity(draws.len());
     for draw in draws {
         // Only the game's own round dots become faces; a server-styled waypoint
-        // icon keeps its sprite.
+        // icon keeps its sprite. The face is a `Blit` of the player's skin
+        // texture (the base face, then the hat layer), framed in the dot's
+        // colour.
         let head = match &draw {
             GuiDraw::Sprite {
                 sprite,
@@ -42,7 +44,7 @@ fn horizon_qol_locator_heads(
             } if sprite.starts_with("hud/locator_bar_dot") => {
                 players
                     .iter()
-                    .find(|(c, skin)| c == color && atlas.sprites.contains_key(skin.as_str()))
+                    .find(|(c, _)| c == color)
                     .map(|(c, skin)| (*x, *y, *c, (*skin).clone()))
             }
             _ => None,
@@ -58,16 +60,18 @@ fn horizon_qol_locator_heads(
             y1: y + 9,
             color: colour,
         });
-        for uv in [[8, 8], [40, 8]] {
-            out.push(GuiDraw::Sprite {
-                sprite: skin.clone().into(),
+        for u in [8.0_f32, 40.0] {
+            out.push(GuiDraw::Blit {
+                texture: skin.clone().into(),
+                blend: Blend::Textured,
                 x: x + 1,
                 y: y + 1,
                 w: 7,
                 h: 7,
-                region: Some([64, 64, uv[0], uv[1]]),
+                uv: [u, 8.0],
+                src: [8, 8],
+                tex: [64, 64],
                 color: u32::MAX,
-                blend: Blend::Textured,
             });
         }
     }

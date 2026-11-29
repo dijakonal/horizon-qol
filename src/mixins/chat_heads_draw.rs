@@ -47,6 +47,8 @@ fn horizon_qol_chat_heads_draw(
     // The faces ride the chat's own transform: the offset the room hook made
     // (`customize_chat_overlay`), in the chat's scale — so a face at `x - 12`
     // lands in the room the text left, at the text's height, fading with it.
+    // The face is a `Blit` of the player's skin texture, as the tab list's
+    // `PlayerFaceExtractor` draws it: the base face, then the hat layer.
     let scale = game.ui.chat.options.scale as f32;
     let mut out = vec![
         GuiDraw::Push(vec![PoseOp::Translate(offset[0], offset[1])]),
@@ -56,20 +58,22 @@ fn horizon_qol_chat_heads_draw(
     for draw in game.ui.chat.layout(batch.height as i32, now, focused) {
         match draw {
             GuiDraw::Text { text, x, y, color, .. } => {
-                let Some(skin) = sender_skin(&text).filter(|s| atlas.sprites.contains_key(s)) else {
+                let Some(skin) = sender_skin(&text) else {
                     continue;
                 };
                 let tint = (color & 0xFF00_0000) | 0x00FF_FFFF;
-                for uv in [[8, 8], [40, 8]] {
-                    out.push(GuiDraw::Sprite {
-                        sprite: skin.clone().into(),
+                for u in [8.0_f32, 40.0] {
+                    out.push(GuiDraw::Blit {
+                        texture: skin.clone().into(),
+                        blend: Blend::Textured,
                         x: x - 12,
                         y,
                         w: 8,
                         h: 8,
-                        region: Some([64, 64, uv[0], uv[1]]),
+                        uv: [u, 8.0],
+                        src: [8, 8],
+                        tex: [64, 64],
                         color: tint,
-                        blend: Blend::Textured,
                     });
                 }
                 any = true;
