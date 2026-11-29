@@ -1,7 +1,7 @@
 fn horizon_qol_locator_heads(
     game: &crate::game::Game<'_>,
-    draws: Vec<horizon_client::hud_layout::GuiDraw>,
-) -> Vec<horizon_client::hud_layout::GuiDraw> {
+    draws: Vec<GuiDraw>,
+) -> Vec<GuiDraw> {
     // Horizon QoL's Player Heads: each player's dot on the locator bar becomes their face, framed
     // in the dot's colour. A dot is told by its colour, which the game makes from the player's
     // UUID (`TrackedWaypoint`'s default colour); a dot a server coloured itself stays a dot.

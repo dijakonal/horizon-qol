@@ -297,7 +297,7 @@ fn tabs_and_search_filter_the_grid() {
     let at = centre_of(&g, Target::Tab(Some(Category::Utility)));
     assert!(g.mouse_pressed(at, 0, &mut mods));
     let r = frame(&mut g, SIZE, at, &mods, "utility");
-    assert!(r.texts.iter().any(|(t, _)| t == "Zoom"));
+    assert!(r.texts.iter().any(|(t, _)| t == "Freecam"));
     assert!(!r.texts.iter().any(|(t, _)| t == "FPS"));
 
     let mut g = gui(View::Menu);
@@ -809,6 +809,19 @@ fn the_cosmetics_page_wears_and_takes_off() {
     let none_at = centre_of(&g, Target::Cosmetic(None));
     g.mouse_pressed(none_at, 0, &mut mods);
     assert_eq!(g.cosmetics_action, Some(("head", None)));
+}
+
+#[test]
+fn the_stat_huds_draw_in_the_editor() {
+    let mods = all_on();
+    let mut g = gui(View::Editor);
+    let r = frame(&mut g, SIZE, [240.0, 135.0], &mods, "editor-stats");
+    assert!(r.texts.iter().any(|(t, _)| t == "N 200°"));
+    assert!(r.texts.iter().any(|(t, _)| t == "Reach: 3.12 blocks"));
+    assert!(r.texts.iter().any(|(t, _)| t == "Combo: 3"));
+    assert!(r.texts.iter().any(|(t, _)| t == "Ping: 48 ms"));
+    assert!(r.texts.iter().any(|(t, _)| t == "Day 3"));
+    assert!(r.texts.iter().any(|(t, _)| t == "Server: play.example.org"));
 }
 
 #[test]

@@ -56,6 +56,22 @@ pub enum Id {
     KeyRemap,
     /// The free cosmetics: the catalog, its menu page and what the player wears.
     Cosmetics,
+    /// A compass strip for the way you face.
+    Direction,
+    /// The address of the server joined.
+    ServerAddress,
+    /// How far the last hit was.
+    Reach,
+    /// Hits landed in a row without being hit.
+    Combo,
+    /// The connection's latency, as the tab list reports it.
+    Ping,
+    /// The day the world is on, from its time.
+    Day,
+    /// The food and the saturation left.
+    Saturation,
+    /// The game's own custom crosshair, shaped from the mod's menu.
+    Crosshair,
     /// Toggle Sprint & Sneak (its key is Toggle Sprint's, from before the two were one).
     ToggleSprint,
     Zoom,
@@ -90,6 +106,14 @@ impl Id {
             Id::PlayerHeads => "player_heads",
             Id::KeyRemap => "key_remap",
             Id::Cosmetics => "cosmetics",
+            Id::Direction => "direction",
+            Id::ServerAddress => "server_address",
+            Id::Reach => "reach",
+            Id::Combo => "combo",
+            Id::Ping => "ping",
+            Id::Day => "day",
+            Id::Saturation => "saturation",
+            Id::Crosshair => "crosshair",
             Id::ToggleSprint => "toggle_sprint",
             Id::Zoom => "zoom",
             Id::ShulkerPreview => "shulker_preview",
@@ -524,6 +548,109 @@ pub fn defaults() -> Vec<Module> {
             ]),
         ),
         Module::new(
+            Id::Direction,
+            "Direction HUD",
+            "A compass strip for the way you face, with the degrees, and your X and Z under \
+             it if you like.",
+            Hud,
+            0xFF22D3EE,
+            false,
+            Some([0.3, 0.0]),
+            hud_settings(vec![Setting::toggle("position", "Show position", true)]),
+        ),
+        Module::new(
+            Id::ServerAddress,
+            "Server Address",
+            "The address of the server you're on. Nothing shows in single player.",
+            Hud,
+            0xFF94A3B8,
+            false,
+            Some([0.7, 0.0]),
+            hud_settings(vec![Setting::toggle("label", "Show label", true)]),
+        ),
+        Module::new(
+            Id::Reach,
+            "Reach Display",
+            "How far the hit you last landed was, from your eyes to where the crosshair met \
+             the target. Shows for a moment after each hit.",
+            Hud,
+            0xFFF87171,
+            false,
+            Some([0.44, 0.05]),
+            hud_settings(vec![Setting::toggle("label", "Show label", true)]),
+        ),
+        Module::new(
+            Id::Combo,
+            "Combo Counter",
+            "The hits you've landed in a row without being hit or letting the combo lapse. \
+             Nothing shows while there is none.",
+            Hud,
+            0xFFFB923C,
+            false,
+            Some([0.56, 0.05]),
+            hud_settings(vec![Setting::toggle("label", "Show label", true)]),
+        ),
+        Module::new(
+            Id::Ping,
+            "Ping",
+            "Your latency to the server, as the tab list reports it. Nothing shows in \
+             single player.",
+            Hud,
+            0xFFA3E635,
+            false,
+            Some([0.86, 0.0]),
+            hud_settings(vec![Setting::toggle("label", "Show label", true)]),
+        ),
+        Module::new(
+            Id::Day,
+            "Day Counter",
+            "Which day the world is on, counted from its time.",
+            Hud,
+            0xFFFDE68A,
+            false,
+            Some([0.65, 0.0]),
+            hud_settings(vec![]),
+        ),
+        Module::new(
+            Id::Saturation,
+            "Saturation",
+            "The saturation your food holds, and your hunger, above the food bar.",
+            Hud,
+            0xFFD97706,
+            false,
+            Some([0.62, 0.82]),
+            hud_settings(vec![
+                Setting::toggle("label", "Show label", true),
+                Setting::toggle("food", "Show food", true),
+            ]),
+        ),
+        Module::new(
+            Id::Crosshair,
+            "Crosshair",
+            "The game's own custom crosshair, shaped from here: cross, T, X, circle, square \
+             or dot, in your colour, with a rim and a dot if you like. The switch off hands \
+             the crosshair back to the game's own settings.",
+            Utility,
+            0xFFE2E8F0,
+            false,
+            None,
+            vec![
+                Setting::toggle("custom", "Custom crosshair", false),
+                Setting::choice("shape", "Shape", 0, &crate::crosshair::SHAPES),
+                Setting::choice("colour", "Colour", 1, &crate::crosshair::COLOURS),
+                Setting::slider("size", "Size", 4.0, [1.0, 12.0, 1.0], "{} px"),
+                Setting::slider("gap", "Gap", 2.0, [0.0, 8.0, 1.0], "{} px"),
+                Setting::slider("thickness", "Thickness", 1.0, [1.0, 4.0, 1.0], "{} px"),
+                Setting::toggle("outline", "Black rim", false),
+                Setting::toggle("dot", "Centre dot", false),
+                Setting::info(
+                    "crosshair_note",
+                    "The switch off: the crosshair is the game's own, styled in Options > \
+                     Horizon Settings",
+                ),
+            ],
+        ),
+        Module::new(
             Id::RecIndicator,
             "Recording Indicator",
             "Shows REC and how long while the Replay module records.",
@@ -821,7 +948,7 @@ pub fn defaults() -> Vec<Module> {
                 Setting::toggle("sound_mute", "Muting and turning voice off", true),
                 Setting::toggle("sound_group", "Joining and leaving groups", true),
                 Setting::heading("Keys"),
-                Setting::bind(crate::voice::engine::KEY_MENU, "Open this page"),
+                Setting::bind(crate::voice::engine::KEY_MENU, "Open the voice screen"),
                 Setting::bind(crate::voice::engine::KEY_PTT, "Push to talk"),
                 Setting::bind(crate::voice::engine::KEY_WHISPER, "Whisper"),
                 Setting::bind(crate::voice::engine::KEY_MUTE, "Mute microphone"),

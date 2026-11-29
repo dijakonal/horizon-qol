@@ -176,16 +176,24 @@ file = "crates/horizon-client/src/game/interface/cosmetics/mod.rs"
 name = "qol_cosmetics"
 source = "src/mixins/cosmetics_module.rs"
 
+# The stat HUDs (Reach Display, Combo Counter, Ping, Day Counter, Saturation) and the
+# Crosshair module: what the game measures each tick goes to the mod, and the crosshair's
+# look from the mod's menu is written through to the game's own painter.
+[[native.module]]
+id = "pvp_module"
+file = "crates/horizon-client/src/game/entities/pvp.rs"
+name = "qol_modules"
+source = "src/mixins/pvp_module.rs"
+
 [[native.mixin]]
 id = "cosmetics"
 target = "horizon_client::game::cosmetics::Seat::player_layers"
-kind = "MODIFY_VARIABLE"
-variable = { name = "worn", ordinal = 0, at = "STORE", parameter = false }
-require = 1
+kind = "OVERWRITE"
 helper = "src/mixins/cosmetics.rs"
 bindings = [
-  { name = "value", ty = "Option<horizon_cosmetics::Worn>", value = "$value" },
+  { name = "game", ty = "&mut Seat", value = "&mut *self" },
   { name = "m", ty = "&PlayerModel", value = "m" },
+  { name = "draw", ty = "&mut dyn PlayerDraw", value = "draw" },
 ]
 
 # The same worn list by the name tag: its style's badge, and how tall the items stand.
@@ -195,10 +203,53 @@ target = "horizon_client::game::cosmetics::Seat::name_decoration"
 kind = "MODIFY_VARIABLE"
 variable = { name = "worn", ordinal = 0, at = "STORE", parameter = false }
 require = 1
+ordinal = 0
 helper = "src/mixins/cosmetics_tag.rs"
 bindings = [
   { name = "value", ty = "Option<horizon_cosmetics::Worn>", value = "$value" },
   { name = "m", ty = "&PlayerModel", value = "m" },
+]
+
+# The happy ghast's seats scale with the ghast, as every other seat does
+# (`Mob::model_scale`'s own doc says seats take it): a ghastling's or scaled
+# ghast's back is where its box now is, not 4 blocks up. The player's seat and
+# the mob riders' are patched where each calls the raw table.
+[[native.mixin]]
+id = "ghast_seat"
+target = "horizon_client::game::mounts::Game<'_>::position_rider"
+kind = "MODIFY_EXPRESSION_VALUE"
+selector = "horizon_client::mobs::riders::happy_ghast_attachment(seat)"
+require = 1
+ordinal = 0
+helper = "src/mixins/ghast_seat.rs"
+bindings = [
+  { name = "value", ty = "[f64; 3]", value = "$value" },
+  { name = "m", ty = "&horizon_client::mobs::Mob", value = "$local_ref:m:0" },
+]
+
+[[native.mixin]]
+id = "ghast_seat_mob"
+target = "horizon_client::game::passengers::Game<'_>::mob_passenger_attachment"
+kind = "MODIFY_EXPRESSION_VALUE"
+selector = "riders::happy_ghast_attachment(seat)"
+require = 1
+ordinal = 0
+helper = "src/mixins/ghast_seat_mob.rs"
+bindings = [
+  { name = "value", ty = "[f64; 3]", value = "$value" },
+  { name = "vehicle", ty = "&horizon_client::mobs::Mob", value = "vehicle" },
+]
+
+# The lunge swap: the swap resets the attack charge when it starts (the
+# client doesn't predict the swap), so a lunge right after a swap can't fly
+# on the client's old charge and get pulled back by the server's refusals.
+[[native.mixin]]
+id = "lunge_swap"
+target = "horizon_client::game::remote::Game<'_>::remote_swap_hands"
+kind = "HEAD"
+helper = "src/mixins/lunge_swap.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
 ]
 
 # Inventory Tab Fix: inventories keep Tab and the arrows from the keyboard focus, as a text
@@ -215,18 +266,6 @@ bindings = [
 
 # Player Heads: faces in the chat (room made before it draws, faces drawn after) and on the
 # locator bar (its dots, as the game lays them out, become faces).
-[[native.mixin]]
-id = "chat_heads_room"
-target = "horizon_client::game::chat::Game<'_>::draw_chat"
-kind = "MODIFY_VARIABLE"
-variable = { name = "offset", ordinal = 0, at = "LOAD" }
-require = 1
-helper = "src/mixins/chat_heads_room.rs"
-bindings = [
-  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
-  { name = "offset", ty = "[f32; 2]", value = "$value" },
-]
-
 [[native.mixin]]
 id = "chat_heads_draw"
 target = "horizon_client::game::chat::Game<'_>::draw_chat"
@@ -251,5 +290,5 @@ kind = "RETURN"
 helper = "src/mixins/locator_heads.rs"
 bindings = [
   { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
-  { name = "draws", ty = "Vec<horizon_client::hud_layout::GuiDraw>", value = "$value" },
+  { name = "draws", ty = "Vec<GuiDraw>", value = "$value" },
 ]

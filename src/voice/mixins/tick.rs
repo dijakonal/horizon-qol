@@ -1,6 +1,10 @@
 fn voicechat_tick(game: &mut crate::game::Game<'_>) {
     // Horizon QoL's skin manager: the game's PNG decoder for its previews, and its account jobs.
     crate::game::remote::qol_wardrobe::tick();
+    // Horizon QoL's stat HUDs and Crosshair: the game's own measurements, fed to the mod.
+    crate::game::pvp::qol_modules::feed(game);
+    // Horizon QoL's Player Heads: the chat's scale, for the room its faces take.
+    mod_horizon_qol::set_chat_heads_scale(game.ui.chat.options.scale as f32);
     // Keys chosen in Horizon QoL's menu: bound and saved as Options > Controls does.
     let rebinds = mod_horizon_qol::take_rebinds();
     if !rebinds.is_empty() {

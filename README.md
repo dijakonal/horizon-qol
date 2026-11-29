@@ -17,6 +17,7 @@ Minecraft: Java Edition 26.3, with a client-style mod menu and a HUD editor.
   the ENABLED / DISABLED bar on the card switches it on and off. Search with the box at the top.
   **Edit HUD** goes back to the editor. The sidebar's **Skins**, **Cosmetics** and **Profiles**
   buttons open the skin manager, the free cosmetics catalog and the profiles.
+- **V** opens the voice chat's **own screen** (see Voice chat below), not the module's settings.
 - **Options > Mods > Horizon QoL > Config** opens the HUD editor while you're in a world (or the
   mod menu, if its one setting there says so). On the title screen, where mods can't open their
   own screens, it shows that setting and a reminder of where the menu is.
@@ -43,7 +44,7 @@ cancels, Backspace leaves it unbound, a right-click puts back the default).
 | Start / Stop Recording | F7 | Starts a recording for Replay Studio, or stops and saves it |
 | Toggle Sprint | Y | Sprinting on or off, while Toggle Sprint & Sneak is on |
 | Toggle Sneak | not bound | Sneaking on or off, while Toggle Sprint & Sneak is on |
-| Voice Chat Menu | V | Opens the Voice Chat page (as Simple Voice Chat's menu key does) |
+| Voice Chat Menu | V | Opens the voice chat's own screen: status, mute, groups and volumes |
 | Push to Talk | Caps Lock | Talks while held, in push-to-talk mode |
 | Whisper | not bound | Talks to the players right next to you only |
 | Mute Microphone | J | Mutes or unmutes your microphone |
@@ -90,6 +91,18 @@ free**: click a tile to wear it, click it again to take it off.
 
 ![The Cosmetics page](docs/cosmetics.png)
 
+## Fixes (always on)
+
+Two small fixes ride with the mod, with no switch:
+
+- **Players sit accurately on a happy ghast** — its four harness seats scale with the ghast,
+  so a ghastling's or scaled ghast's back is where its riders sit, not four blocks up in the
+  air. On an adult ghast nothing changes.
+- **A lunge right after swapping hands no longer rubberbands you back** — the swap resets the
+  attack charge when it starts (the game's server does the same the tick after), so the lunge
+  waits for the charge like a swap's reset reads in vanilla, instead of flying on the old
+  charge and being refused.
+
 ![Resizing an element by its corner](docs/resize.png)
 
 ![The mod menu](docs/menu.png)
@@ -122,6 +135,14 @@ free**: click a tile to wear it, click it again to take it off.
 | Inventory Tab Fix | Tab doesn't select the recipe book (or another button) in inventories and containers, so a key on Tab works there | On or off |
 | Key Remaps | The game's own keys, rebindable from the mod's menu instead of the long Controls page: the debug screen (F3) and the rest | Each key's row |
 | Cosmetics | Hats, ears, wings, auras, trails, name tags and pets, made by the mod and all free, worn from its menu | The menu's switch |
+| Direction HUD | A compass strip for the way you face, with the degrees and your X and Z | The strip's look, position |
+| Server Address | The address of the server you're on | The label |
+| Reach Display | How far the hit you last landed was, for a moment after each hit | The label |
+| Combo Counter | The hits you've landed in a row without being hit | The label |
+| Ping | Your latency to the server, as the tab list reports it | The label |
+| Day Counter | Which day the world is on | The strip's look |
+| Saturation | The saturation your food holds, and your hunger, above the food bar | The label, food |
+| Crosshair | The game's own custom crosshair, shaped from the mod's menu: cross, T, X, circle, square or dot, in your colour, with a rim and a dot | Shape, colour, size, gap, thickness, rim, dot |
 | Shulker Preview | A shulker box's tooltip shows its items as a grid of slots instead of the game's list, in the box's colour | Always or hold Shift, coloured tooltip, hide the game's list, Shift hint |
 | Ender Chest Preview | An ender chest's tooltip shows your ender chest as it was when you last opened one | Always or hold Shift, when it was last seen, Shift hint |
 
@@ -134,7 +155,10 @@ activation, groups (with passwords), whispering, and per-player volume.
 
 ![The Voice Chat page](docs/options-voice.png)
 
-**V** (or the Voice Chat card) opens its page in the mod menu:
+**V** (or the Voice Chat card) opens the voice chat's **own screen** — not the module's
+settings: your connection and group at the top, the microphone meter, and buttons for mute,
+voice off, push-to-talk or voice activation, player volumes, groups and the audio devices. V
+or Esc closes it. The module's settings stay where they were (the Voice Chat card):
 
 - **Status:** the connection, your group, and a live microphone meter with the voice
   activation level marked, so you can see what will be sent.
@@ -358,7 +382,8 @@ src/profiles.rs           profiles: their text (what Export copies), names and f
 src/previews.rs           shulker box and ender chest previews: reading their items, the slot grid, the saved ender chests
 src/ui.rs                 the screen: the HUD editor and the mod menu
 src/mixins/               the mod's own game-side code: the Config button, the logo on the Mods page, the scoreboard, fullbright,
-                          the skin manager (drawing your skin and cape, Mojang's profile API, dropped files)
+                          the skin manager (drawing your skin and cape, Mojang's profile API, dropped files), the cosmetics and
+                          crosshair, and the stat HUDs' feed
 src/scoreboard.rs         the Scoreboard module's look, for its game-side code
 src/wardrobe.rs           the skin manager's shared state (with its game side), image sizes and the front view's pixels
 src/skin_manager.rs       the skin manager: imported files, picks, importing, what its page shows
@@ -367,6 +392,8 @@ src/replay.rs             Replay: recordings the mod asks for and how they go, s
 src/key_remap.rs          the Key Remaps module's queue of game keys, shared with the game-side tick
 src/cosmetics.rs          the Cosmetics module: the catalog it ships, what is worn, shared with its game side
 src/cosmetics/art.rs      the catalog's menu tiles, generated by tools/cosmetics.py with the item files
+src/stats.rs              what the game measures for the stat HUDs (reach, combo, ping, day, food)
+src/crosshair.rs          the Crosshair module's look, written through to the game's painter
 src/freecam.rs            Freecam's camera: turning, flying, and where each frame is drawn from
 icon.png                  the logo, drawn from LOGO_ART in src/icons.rs by tools/logo.py
 tools/cosmetics.py        the cosmetics: their item files (assets/horizon_qol/cosmetics/) and menu tiles, from this script
@@ -383,6 +410,9 @@ frame as an SVG, which is how the pictures in `docs/` were made (the font there 
 
 ## Next steps
 
-- More modules: a custom crosshair, reach display, combo counter, ping (it needs a client-side
-  read Horizon doesn't have yet), fullbright (it needs a brightness hook).
+- More Lunar modules: waypoints, a time changer, item physics and 1.7-style animations (they
+  need rendering work), memory (a Rust game has no JVM heap to read) and a real RTT ping (the
+  tab list's latency is server-reported, updated at most every 30 seconds). The reach, combo
+  and ping numbers come from what the game already measures; the crosshair shapes the game's
+  own painter.
 - Profiles: several saved HUD layouts to switch between.

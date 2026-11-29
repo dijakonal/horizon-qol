@@ -16,6 +16,9 @@ use std::collections::HashMap;
 
 /// A text line's height with its gap.
 const LINE_H: f32 = 10.0;
+/// The compass strip's own size (the Direction HUD's), around its ticks and letters.
+const STRIP_W: f32 = 120.0;
+const STRIP_H: f32 = 13.0;
 /// Room kept between an element and the screen edge.
 pub const MARGIN: f32 = 2.0;
 
@@ -71,6 +74,15 @@ pub struct HudData {
     pub sneak_toggled: bool,
     /// The keyboard layout Auto has worked out from the player's typing.
     pub auto_layout: Layout,
+    /// The address of the server joined, as typed. `None` in single player.
+    pub server: Option<String>,
+    /// Hundredths of a block the last hit was, while recent; the combo; the ping; the day;
+    /// the food and its saturation.
+    pub reach: Option<u32>,
+    pub combo: u32,
+    pub ping: Option<i32>,
+    pub day: Option<u64>,
+    pub food: Option<(i32, f32)>,
 }
 
 impl HudData {
@@ -96,6 +108,14 @@ impl HudData {
         }
         self.sprint_toggled = true;
         self.sneak_toggled = true;
+        if self.server.is_none() {
+            self.server = Some("play.example.org".into());
+        }
+        self.reach = Some(312);
+        self.combo = 3;
+        self.ping = Some(48);
+        self.day = Some(3);
+        self.food = Some((20, 5.0));
         self
     }
 
@@ -120,6 +140,13 @@ pub enum Content {
     Armor {
         rows: Vec<ArmorRow>,
         horizontal: bool,
+    },
+    /// A compass strip for the way `yaw` faces: the ticks and letters are drawn from it, the
+    /// heading and the position under it as the texts the content carries.
+    Compass {
+        yaw: f32,
+        heading: String,
+        pos: Option<String>,
     },
 }
 
@@ -204,6 +231,14 @@ pub fn facing(yaw: f32) -> &'static str {
         2 => "North (-Z)",
         _ => "East (+X)",
     }
+}
+
+/// The compass letters of the strip, at their yaw (0 south, 45 south west...), and the
+/// heading `yaw` is nearest.
+pub const STRIP: [&str; 8] = ["S", "SW", "W", "NW", "N", "NE", "E", "SE"];
+
+pub fn heading(yaw: f32) -> &'static str {
+    STRIP[(((yaw.rem_euclid(360.0) + 22.5) / 45.0) as usize) % 8]
 }
 
 fn dimension_name(id: &str) -> String {
@@ -342,6 +377,69 @@ pub fn content(m: &Module, data: &HudData) -> Option<Content> {
                 format!("{s:.2} m/s")
             }])
         }
+        Id::Direction => {
+            let pos = m.bool("position").then(|| {
+                let [x, y, z] = data.position.unwrap_or_default();
+                let _ = y;
+                format!("X {} Z {}", x.floor() as i64, z.floor() as i64)
+            });
+            Some(Content::Compass {
+                yaw: data.yaw,
+                heading: format!("{} {:.0}°", heading(data.yaw), data.yaw.rem_euclid(360.0)),
+                pos,
+            })
+        }
+        Id::Reach => {
+            let reach = data.reach?;
+            lines(vec![if m.bool("label") {
+                format!("Reach: {} blocks", crate::stats::hundredths(reach))
+            } else {
+                format!("{} blocks", crate::stats::hundredths(reach))
+            }])
+        }
+        Id::Combo => {
+            if data.combo == 0 {
+                return None;
+            }
+            lines(vec![if m.bool("label") {
+                format!("Combo: {}", data.combo)
+            } else {
+                data.combo.to_string()
+            }])
+        }
+        Id::Ping => {
+            let ping = data.ping?;
+            lines(vec![if m.bool("label") {
+                format!("Ping: {ping} ms")
+            } else {
+                format!("{ping} ms")
+            }])
+        }
+        Id::Day => {
+            let day = data.day?;
+            lines(vec![format!("Day {day}")])
+        }
+        Id::Saturation => {
+            let (food, saturation) = data.food?;
+            let mut v = Vec::new();
+            if m.bool("food") {
+                v.push(format!("Food: {food}/20"));
+            }
+            v.push(if m.bool("label") {
+                format!("Saturation: {saturation:.1}")
+            } else {
+                format!("{saturation:.1}")
+            });
+            lines(v)
+        }
+        Id::ServerAddress => {
+            let address = data.server.as_deref()?;
+            lines(vec![if m.bool("label") {
+                format!("Server: {address}")
+            } else {
+                address.to_owned()
+            }])
+        }
         Id::Armor => {
             let rows: Vec<ArmorRow> = data
                 .armor
@@ -437,6 +535,7 @@ pub fn content(m: &Module, data: &HudData) -> Option<Content> {
         | Id::TabFix
         | Id::KeyRemap
         | Id::Cosmetics
+        | Id::Crosshair
         | Id::Fullbright
         | Id::Wardrobe
         | Id::Replay
@@ -692,6 +791,13 @@ pub fn size(content: &Content, pad: f32, width: &dyn Fn(&str) -> f32) -> [f32; 2
                     rows.len() as f32 * 18.0 - 2.0 + pad * 2.0,
                 ]
             }
+        }
+        Content::Compass { pos, .. } => {
+            let lines = 1 + pos.is_some() as usize;
+            [
+                STRIP_W + pad * 2.0,
+                STRIP_H + lines as f32 * (LINE_H + 1.0) + pad * 2.0,
+            ]
         }
     }
 }
@@ -1075,6 +1181,42 @@ pub fn draw(
                 }
             }
         }
+        Content::Compass { yaw, heading, pos } => {
+            frame(&mut o);
+            let p = look.pad;
+            let cx = size[0] / 2.0;
+            // The marker over the heading, then the strip: a tick each 15°, a letter each
+            // 45°, within a window of degrees each way of where you face.
+            o.fill([cx - 1.0, p, 2.0, 2.0], look.ink(0.0));
+            const WINDOW: f32 = 60.0;
+            let spread = STRIP_W / 2.0 - 8.0;
+            for k in 0..24 {
+                let angle = k as f32 * 15.0;
+                let mut d = (angle - yaw).rem_euclid(360.0);
+                if d > 180.0 {
+                    d -= 360.0;
+                }
+                if d.abs() > WINDOW {
+                    continue;
+                }
+                let x = cx + d / WINDOW * spread;
+                let ink = look.ink(x - p);
+                if k % 3 == 0 {
+                    let letter = STRIP[k / 3];
+                    let w = (o.width)(letter);
+                    o.text(letter, x - w / 2.0, p + 3.0, ink);
+                } else {
+                    o.fill([x, p + 3.0, 1.0, 3.0], fade(ink, 0.55));
+                }
+            }
+            let lines = [(Some(heading.as_str()), 0.0), (pos.as_deref(), 1.0)];
+            for (text, n) in lines {
+                let Some(text) = text else { continue };
+                let y = p + STRIP_H + n * (LINE_H + 1.0);
+                let w = (o.width)(text);
+                o.text(text, cx - w / 2.0, y, look.ink(0.0));
+            }
+        }
     }
     o.ops.push(GuiDraw::Pop);
     let ops = std::mem::take(&mut o.ops);
@@ -1128,6 +1270,15 @@ fn collect_texts(content: &Content, f: &mut dyn FnMut(&str)) {
         Content::Armor { rows, .. } => {
             for r in rows {
                 f(&r.text);
+            }
+        }
+        Content::Compass { heading, pos, .. } => {
+            for s in STRIP {
+                f(s);
+            }
+            f(heading);
+            if let Some(p) = pos {
+                f(p);
             }
         }
     }
@@ -1325,6 +1476,74 @@ mod tests {
         assert_eq!(facing(-90.0), "East (+X)");
         assert_eq!(facing(179.0), "North (-Z)");
         assert_eq!(facing(-181.0), "North (-Z)");
+    }
+
+    #[test]
+    fn the_compass_strip_labels_follow_minecraft_yaw() {
+        assert_eq!(heading(0.0), "S");
+        assert_eq!(heading(90.0), "W");
+        assert_eq!(heading(180.0), "N");
+        assert_eq!(heading(270.0), "E");
+        assert_eq!(heading(-90.0), "E");
+        assert_eq!(heading(-45.0), "SE");
+        assert_eq!(heading(45.0), "SW");
+    }
+
+    #[test]
+    fn the_direction_and_address_elements_show_and_hide() {
+        let mods = defaults();
+        let data = HudData {
+            yaw: 225.0,
+            position: Some([128.5, 64.0, -256.5]),
+            server: Some("play.example.org".into()),
+            ..HudData::default()
+        };
+        let find = |id: Id| mods.iter().find(|m| m.id == id).unwrap();
+        let direction = content(find(Id::Direction), &data).unwrap();
+        match direction {
+            Content::Compass { heading, pos, .. } => {
+                assert_eq!(heading, "NE 225°");
+                assert_eq!(pos.as_deref(), Some("X 128 Z -257"));
+            }
+            _ => panic!("a compass"),
+        }
+        // Without the position, the compass alone.
+        let mut mods = defaults();
+        let direction = mods.iter_mut().find(|m| m.id == Id::Direction).unwrap();
+        direction
+            .settings
+            .iter_mut()
+            .find(|s| s.key() == "position")
+            .unwrap()
+            .read("false");
+        let without = content(direction, &data).unwrap();
+        match without {
+            Content::Compass { pos, .. } => assert!(pos.is_none()),
+            _ => panic!("a compass"),
+        }
+        // The address with and without its label, and nothing in single player.
+        let address = content(find(Id::ServerAddress), &data).unwrap();
+        match address {
+            Content::Lines(v) => assert_eq!(v, ["Server: play.example.org"]),
+            _ => panic!("a line"),
+        }
+        let mut mods = defaults();
+        let server = mods.iter_mut().find(|m| m.id == Id::ServerAddress).unwrap();
+        server
+            .settings
+            .iter_mut()
+            .find(|s| s.key() == "label")
+            .unwrap()
+            .read("false");
+        match content(server, &data).unwrap() {
+            Content::Lines(v) => assert_eq!(v, ["play.example.org"]),
+            _ => panic!("a line"),
+        }
+        let no_server = HudData {
+            server: None,
+            ..data
+        };
+        assert!(content(find(Id::ServerAddress), &no_server).is_none());
     }
 
     #[test]

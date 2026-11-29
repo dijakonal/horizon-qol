@@ -6,6 +6,11 @@
 //! Potion Effects, Clock) draw on the HUD; Toggle Sprint and Zoom change how you play. Settings
 //! are saved in `config/horizon_qol/settings.txt`.
 
+/// The Cosmetics module's catalog and shared state, public for its game-side code
+/// (`src/mixins/cosmetics_module.rs`).
+pub mod cosmetics;
+/// The Crosshair module's look, public for its game-side code (`src/mixins/pvp_module.rs`).
+pub mod crosshair;
 mod freecam;
 mod hud;
 mod icons;
@@ -13,16 +18,15 @@ mod key_remap;
 mod modules;
 mod previews;
 mod profiles;
-
-/// The Cosmetics module's catalog and shared state, public for its game-side code
-/// (`src/mixins/cosmetics_module.rs`).
-pub mod cosmetics;
 /// Recording for Replay Studio, public for its game-side code (`src/voice/mixins/tick.rs`).
 pub mod replay;
 /// The sidebar scoreboard's look, public for its game-side code (`src/mixins/scoreboard.rs`).
 pub mod scoreboard;
 mod settings;
 mod skin_manager;
+/// What the game measures for the stat HUDs, public for its game-side code
+/// (`src/mixins/pvp_module.rs`).
+pub mod stats;
 mod ui;
 /// Voice chat, public so its game-side code (`[[native.mixin]]`) reaches it as
 /// `mod_horizon_qol::voice`.
@@ -46,7 +50,7 @@ use mod_api::{
 use modules::{Id, Module};
 use previews::Show;
 use std::collections::{HashMap, VecDeque};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 /// The mod's id, as in `horizon-mod.toml`. It names the mod's screen and its key mappings.
@@ -87,6 +91,8 @@ pub fn tab_fix() -> bool {
 /// Player Heads: faces in the chat and on the locator bar, for the game-side code.
 static CHAT_HEADS: AtomicBool = AtomicBool::new(false);
 static LOCATOR_HEADS: AtomicBool = AtomicBool::new(false);
+/// The chat's scale, as the game-side tick last read it: the room the faces take.
+static CHAT_HEADS_SCALE: AtomicU32 = AtomicU32::new(f32::to_bits(1.0));
 
 /// For the game: players' faces beside their chat messages.
 pub fn chat_heads() -> bool {
@@ -96,6 +102,16 @@ pub fn chat_heads() -> bool {
 /// For the game: players' faces on the locator bar.
 pub fn locator_heads() -> bool {
     LOCATOR_HEADS.load(Ordering::Relaxed)
+}
+
+/// The game side reads the chat's scale each tick, for the room the faces take.
+pub fn set_chat_heads_scale(scale: f32) {
+    CHAT_HEADS_SCALE.store(scale.to_bits(), Ordering::Relaxed);
+}
+
+/// The chat's scale (1.0 until the game side says otherwise).
+pub fn chat_heads_scale() -> f32 {
+    f32::from_bits(CHAT_HEADS_SCALE.load(Ordering::Relaxed))
 }
 
 /// The Fullbright module is on: the game-side code keeps the renderer's full-light lightmap on.
@@ -257,22 +273,6 @@ impl HorizonQol {
         guard
     }
 
-    /// Opens the screen on module `id`'s options page. False when it could not open.
-    fn open_on(&self, host: &mut dyn ClientHost, id: Id) -> bool {
-        if host.mod_screen().is_some() || !host.mod_screen_open(ID) {
-            return false;
-        }
-        voice::screen_taken();
-        if let Some(state) = self.state().as_mut() {
-            let mut gui = ui::Gui::new(ui::View::Menu);
-            if let Some(i) = state.modules.iter().position(|m| m.id == id) {
-                gui.open_options(i);
-            }
-            state.gui = Some(gui);
-        }
-        true
-    }
-
     /// Runs `f` on the open screen, if this mod's screen is the one open.
     fn with_gui<R>(
         &self,
@@ -373,8 +373,9 @@ const ACTIVE_PROFILE: &str = "profile.active";
 
 /// Saves the settings, and to the profile in use when there is one.
 fn save_config(host: &dyn ClientHost, state: &State) {
-    // What the player's cosmetics go by, kept with the settings that make them.
+    // What the player's cosmetics and crosshair go by, kept with the settings that make them.
     cosmetics::publish(state.on(Id::Cosmetics), &state.equipped);
+    crosshair::publish(&state.modules);
     if let Ok(path) = ConfigPath::new(CONFIG) {
         let mut text = modules::save(&state.modules);
         text += &format!("{SPRINT_STATE}={}\n", state.sprint_toggled);
@@ -633,6 +634,16 @@ fn unix_seconds() -> u64 {
 /// Reads the tick's part of the HUD's data: the player's place, armor and effects.
 fn read_player(host: &dyn ClientHost, state: &mut State) {
     let data = &mut state.data;
+    data.server = host
+        .client_session()
+        .client_server()
+        .and_then(|s| s.address.clone());
+    let stats = stats::get();
+    data.reach = stats.reach;
+    data.combo = stats.combo;
+    data.ping = stats.ping;
+    data.day = stats.day;
+    data.food = stats.food;
     let Some(player) = host.local_player() else {
         data.position = None;
         data.armor.clear();
@@ -1420,7 +1431,11 @@ impl Hooks for HorizonQol {
     fn client_tick_pre(&self, host: &mut dyn ClientHost, _: &mut ClientTickPreEvent) {
         let voice_on = self.state().as_ref().is_some_and(|s| s.on(Id::VoiceChat));
         if voice::tick(host, voice_on) {
-            self.open_on(host, Id::VoiceChat);
+            // V: the voice chat's own screen, not the module's settings.
+            if host.mod_screen().is_none() && host.mod_screen_open(ID) {
+                voice::screen_taken();
+                voice::open_page(voice::ui::Screen::Main);
+            }
         }
         // A page button of the Voice Chat page: the voice chat's own page, in the same screen.
         let action = self
@@ -1496,9 +1511,11 @@ impl Hooks for HorizonQol {
             state.loaded = true;
             load_config(host, state);
             // The game keeps the remaps in its own options, so they are already bound; the
-            // module's switch only moves from here. The cosmetics are worn from the config.
+            // module's switch only moves from here. The cosmetics are worn from the config,
+            // and the crosshair's look is the module's.
             state.key_remaps_on = Some(state.on(Id::KeyRemap));
             cosmetics::publish(state.on(Id::Cosmetics), &state.equipped);
+            crosshair::publish(&state.modules);
         }
         // The Key Remaps module's switch going over: on, its remaps again; off, the game's
         // defaults back.
@@ -1633,6 +1650,19 @@ impl Hooks for HorizonQol {
                 state.data.look = [k(dy), k(dp)];
             }
             state.last_rotation = Some([yaw, pitch]);
+        }
+    }
+
+    /// The chat's corner before it draws (Player Heads' room): the chat moves right a head's
+    /// width, at the chat's own scale, and the faces go in the room it leaves
+    /// (`chat_heads_draw.rs`).
+    fn customize_chat_overlay(
+        &self,
+        _: &mut dyn ClientHost,
+        event: &mut mod_api::CustomizeChatOverlayEvent,
+    ) {
+        if chat_heads() {
+            event.x += (12.0 * chat_heads_scale()) as i32;
         }
     }
 
