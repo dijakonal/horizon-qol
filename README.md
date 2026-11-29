@@ -39,7 +39,6 @@ cancels, Backspace leaves it unbound, a right-click puts back the default).
 | Open Mod Menu | Right Shift | Opens the HUD editor |
 | Zoom | C | Zooms while held, or on and off in Toggle mode |
 | Freecam | F6 | Freecam on or off |
-| Player Heads | Players' faces beside their chat messages, and on the locator bar in place of their dots | In the chat, on the locator bar |
 | Fullbright | not bound | Fullbright on or off |
 | Start / Stop Recording | F7 | Starts a recording for Replay Studio, or stops and saves it |
 | Toggle Sprint | Y | Sprinting on or off, while Toggle Sprint & Sneak is on |
@@ -124,6 +123,7 @@ Two small fixes ride with the mod, with no switch:
 | Toggle Sprint & Sneak | Its keys switch sprinting and sneaking on and off | Each on or off, their keys, status on the HUD, keep sprinting after a restart |
 | Scoreboard | The server's sidebar scoreboard as a HUD element you can move and resize | Score numbers (off to start with), title, text shadow, background colour and opacity, title band |
 | Freecam | Its key (F6) flies the camera away from your player, through blocks; your player stays still | Key, speed, level or where-you-look flight, see your player, clear water and lava fog |
+| Player Heads | Players' faces beside their chat messages, and on the locator bar in place of their dots | In the chat, on the locator bar |
 | Fullbright | Everything at full light, single player and servers alike (Horizon's own holds itself off on servers) | Toggle key (not bound to start with) |
 | Skins & Capes | The skin manager: imported skins and capes, and your account's | Button on the pause menu |
 | Replay | Records what you play for Horizon's Replay Studio, as ReplayMod does | Record key, record by itself (off, servers, single player, everywhere), chat messages |
