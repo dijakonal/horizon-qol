@@ -273,6 +273,21 @@ bindings = [
   { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
 ]
 
+# The split-click crash: a right-click pickup on one of the menu's computed
+# slots (the crafting result, 200; the crafter's, 309) indexes the player's
+# 36-slot inventory with the slot number and panics. The split is skipped and
+# the click goes on through the menu's own path, which handles the slot and
+# lets the server decide.
+[[native.mixin]]
+id = "split_slot_guard"
+target = "horizon_client::game::menu_clicks::Game<'_>::split_click"
+kind = "HEAD"
+cancellable = true
+helper = "src/mixins/split_slot_guard.rs"
+bindings = [
+  { name = "ops", ty = "&[(Option<usize>, i32, horizon_client::menu::Input)]", value = "ops" },
+]
+
 # Inventory Tab Fix: inventories keep Tab and the arrows from the keyboard focus, as a text
 # field does (the game's own `key_focus_blocked`), so Tab doesn't select the recipe book.
 [[native.mixin]]
