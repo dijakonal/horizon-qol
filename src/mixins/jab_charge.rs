@@ -1,4 +1,4 @@
-fn qol_jab_charge(value: bool, game: &crate::game::Game<'_>) -> bool {
+fn qol_jab_charge(value: bool, game: &mut crate::game::Game<'_>) -> bool {
     // Horizon QoL: the remote jab's charge gate used a tolerance of 0 while
     // the server's own check allows 5 (`cannotAttackWithItem`'s spear
     // tolerance), so a jab charged a few ticks later than the client thought
