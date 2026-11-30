@@ -536,6 +536,7 @@ pub fn content(m: &Module, data: &HudData) -> Option<Content> {
         | Id::KeyRemap
         | Id::Cosmetics
         | Id::Crosshair
+        | Id::ConnectedGlass
         | Id::Fullbright
         | Id::Wardrobe
         | Id::Replay

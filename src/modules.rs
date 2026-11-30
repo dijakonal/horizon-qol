@@ -72,6 +72,9 @@ pub enum Id {
     Saturation,
     /// The game's own custom crosshair, shaped from the mod's menu.
     Crosshair,
+    /// Glass blocks join their neighbours through the game's connected-textures
+    /// system, with the tiles the mod ships.
+    ConnectedGlass,
     /// Toggle Sprint & Sneak (its key is Toggle Sprint's, from before the two were one).
     ToggleSprint,
     Zoom,
@@ -114,6 +117,7 @@ impl Id {
             Id::Day => "day",
             Id::Saturation => "saturation",
             Id::Crosshair => "crosshair",
+            Id::ConnectedGlass => "connected_glass",
             Id::ToggleSprint => "toggle_sprint",
             Id::Zoom => "zoom",
             Id::ShulkerPreview => "shulker_preview",
@@ -649,6 +653,20 @@ pub fn defaults() -> Vec<Module> {
                      Horizon Settings",
                 ),
             ],
+        ),
+        Module::new(
+            Id::ConnectedGlass,
+            "Connected Glass",
+            "Glass blocks join their neighbours: the frame edges only draw where the glass \
+             faces nothing. Works on every glass block, single player and servers alike.",
+            Utility,
+            0xFFBFE8EE,
+            true,
+            None,
+            vec![Setting::info(
+                "connected_glass_note",
+                "Takes effect after a resource reload (F3+T)",
+            )],
         ),
         Module::new(
             Id::RecIndicator,

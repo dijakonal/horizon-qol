@@ -6,6 +6,9 @@
 //! Potion Effects, Clock) draw on the HUD; Toggle Sprint and Zoom change how you play. Settings
 //! are saved in `config/horizon_qol/settings.txt`.
 
+/// The Connected Glass module: its switch and the runtime sprites the listener
+/// pushes into the block atlas.
+pub mod connected_glass;
 /// The Cosmetics module's catalog and shared state, public for its game-side code
 /// (`src/mixins/cosmetics_module.rs`).
 pub mod cosmetics;
@@ -93,6 +96,10 @@ static CHAT_HEADS: AtomicBool = AtomicBool::new(false);
 static LOCATOR_HEADS: AtomicBool = AtomicBool::new(false);
 /// The chat's scale, as the game-side tick last read it: the room the faces take.
 static CHAT_HEADS_SCALE: AtomicU32 = AtomicU32::new(f32::to_bits(1.0));
+/// The Connected Glass module's switch as the listener last saw it. `true` from
+/// the start: the module is on by default, and the first resource load happens
+/// before the first tick could read the config.
+static CONNECTED_GLASS: AtomicBool = AtomicBool::new(true);
 
 /// For the game: players' faces beside their chat messages.
 pub fn chat_heads() -> bool {
@@ -1594,6 +1601,7 @@ impl Hooks for HorizonQol {
         let heads = state.module(Id::PlayerHeads);
         CHAT_HEADS.store(heads.enabled && heads.bool("chat"), Ordering::Relaxed);
         LOCATOR_HEADS.store(heads.enabled && heads.bool("locator"), Ordering::Relaxed);
+        CONNECTED_GLASS.store(state.on(Id::ConnectedGlass), Ordering::Relaxed);
         freecam_tick(host, state, freecam_key);
         replay_tick(host, state, record_key);
         let toggles = state.module(Id::ToggleSprint);
@@ -1664,6 +1672,19 @@ impl Hooks for HorizonQol {
         if chat_heads() {
             event.x += (12.0 * chat_heads_scale()) as i32;
         }
+    }
+
+    /// The tiles the Connected Glass module pushes into the block atlas, when it
+    /// is on. The CTM rule in the mod's pack layer
+    /// (`assets/minecraft/optifine/ctm/glass/glass.properties`) names them; with
+    /// the module off they are missing and every glass face keeps its own
+    /// sprite. Takes effect after a resource reload (F3+T).
+    fn register_runtime_sprites(
+        &self,
+        _: &RegistrationContext,
+        event: &mut mod_api::RegisterRuntimeSpritesEvent<'_>,
+    ) {
+        connected_glass::runtime_sprites(event.sprites);
     }
 
     /// A key press over the world: the menu's key opens the screen.
