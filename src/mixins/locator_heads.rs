@@ -1,11 +1,23 @@
 fn horizon_qol_locator_heads(
     game: &crate::game::Game<'_>,
-    draws: Vec<GuiDraw>,
+    mut draws: Vec<GuiDraw>,
 ) -> Vec<GuiDraw> {
     // Horizon QoL's Player Heads: each player's dot on the locator bar becomes their face, framed
     // in the dot's colour. A dot is told by its colour, which the game makes from the player's
     // UUID (`TrackedWaypoint`'s default colour); a dot a server coloured itself stays a dot.
     use horizon_client::hud_layout::{Blend, GuiDraw};
+    // The locator bar's arrows are animated strips (7x10: two 7x5 frames). The game gives each
+    // arrow the whole strip's size as its frame region, but the GUI atlas packs only the first
+    // frame and turns it in place (`HudAtlas::sprite_animations`). Dividing by the strip's height
+    // then samples half a frame, so the arrow shows only its top half. Drop the region: the atlas
+    // animates the packed frame itself, as vanilla's `blitSprite` does.
+    for draw in &mut draws {
+        if let GuiDraw::Sprite { sprite, region, .. } = draw
+            && sprite.starts_with("hud/locator_bar_arrow")
+        {
+            *region = None;
+        }
+    }
     if !mod_horizon_qol::locator_heads() {
         return draws;
     }
