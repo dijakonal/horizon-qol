@@ -1676,7 +1676,7 @@ impl Hooks for HorizonQol {
 
     /// The tiles the Connected Glass module pushes into the block atlas, when it
     /// is on. The CTM rule in the mod's pack layer
-    /// (`assets/minecraft/optifine/ctm/glass/glass.properties`) names them; with
+    /// (`assets/horizon_qol/optifine/ctm/glass/glass.properties`) names them; with
     /// the module off they are missing and every glass face keeps its own
     /// sprite. Takes effect after a resource reload (F3+T).
     fn register_runtime_sprites(

@@ -3,7 +3,7 @@
 //! game's own connected-textures system reads from the mod's pack layer.
 //!
 //! The glass connects through OptiFine's CTM format, which Horizon meshes
-//! natively (`connected.rs`): the rule (`assets/minecraft/optifine/ctm/glass/
+//! natively (`connected.rs`): the rule (`assets/horizon_qol/optifine/ctm/glass/
 //! glass.properties`) matches the glass sprite with the 47-tile template, and
 //! the tiles it draws are the module's runtime sprites
 //! (`horizon_qol:block/ctm/glass/<n>`). With the module off the listener

@@ -16,10 +16,10 @@ from pathlib import Path
 from PIL import Image
 
 ASSETS = Path("assets/horizon_qol/ctm_glass")
-CTM = Path("assets/minecraft/optifine/ctm/glass")
+CTM = Path("assets/horizon_qol/optifine/ctm/glass")
 GLASS = Path(
     "/home/dijakonal/.local/share/horizon-launcher/versions/"
-    "native-0a875da-cb21307ebab5/.local/horizon-client/26.3/"
+    "nightly-2026-11-20-0a875da/.local/horizon-client/26.3/"
     "assets/minecraft/textures/block/glass.png"
 )
 
