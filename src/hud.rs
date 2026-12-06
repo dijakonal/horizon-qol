@@ -389,36 +389,6 @@ pub fn content(m: &Module, data: &HudData) -> Option<Content> {
                 pos,
             })
         }
-        Id::Litemetica => {
-            let [x, y, z] = data.position?;
-            let facing = format!("{} {:.0}°", heading(data.yaw), data.yaw.rem_euclid(360.0));
-            let shown: Vec<String> = vec![
-                if m.bool("coords") {
-                    format!("X: {x} Y: {y} Z: {z}")
-                } else {
-                    String::new()
-                },
-                if m.bool("looking_at") {
-                    format!("Facing: {} at ({}, {})", facing, x.floor() as i64, z.floor() as i64)
-                } else {
-                    String::new()
-                },
-                if m.bool("time") {
-                    let total_ticks = data.now_ms / 50;
-                    let day = total_ticks / 24000 + 1;
-                    let time_of_day = total_ticks % 24000;
-                    let hour = time_of_day / 1000;
-                    let minute = (time_of_day % 1000) / 100;
-                    format!("Time: day {} {:02}:{:02}", day, hour, minute)
-                } else {
-                    String::new()
-                },
-            ]
-            .into_iter()
-            .filter(|s| !s.is_empty())
-            .collect();
-            Some(Content::Lines(shown))
-        }
         Id::Reach => {
             let reach = data.reach?;
             lines(vec![if m.bool("label") {
