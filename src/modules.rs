@@ -70,6 +70,9 @@ pub enum Id {
     Day,
     /// The food and the saturation left.
     Saturation,
+    /// Litemetica-style debug screen: coords, looking-at, biome, time, game rules.
+    /// Less confusing UI than vanilla F3: clean layout, readable text, optional.
+    Litemetica,
     /// The game's own custom crosshair, shaped from the mod's menu.
     Crosshair,
     /// Glass blocks join their neighbours through the game's connected-textures
@@ -126,6 +129,7 @@ impl Id {
             Id::VoiceStatus => "voice_status",
             Id::VoiceGroup => "voice_group",
             Id::VoiceSpeakers => "voice_speakers",
+            Id::Litemetica => "litemetica",
         }
     }
 }
@@ -614,6 +618,23 @@ pub fn defaults() -> Vec<Module> {
             false,
             Some([0.65, 0.0]),
             hud_settings(vec![]),
+        ),
+        Module::new(
+            Id::Litemetica,
+            "Litemetica",
+            "Debug screen: coords, looking-at block, biome, time, game rules. \
+             Cleaner than vanilla F3.",
+            Hud,
+            0xFF8B5CF6,
+            true,
+            Some([0.5, 0.88]),
+            hud_settings(vec![
+                Setting::toggle("coords", "Show coordinates", true),
+                Setting::toggle("looking_at", "Show looking-at block", true),
+                Setting::toggle("biome", "Show biome", true),
+                Setting::toggle("time", "Show time of day", true),
+                Setting::toggle("game_rules", "Show game rules", false),
+            ]),
         ),
         Module::new(
             Id::Saturation,
