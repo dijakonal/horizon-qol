@@ -1,0 +1,47 @@
+name: Release Horizon QoL Mod
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain
+        uses: actions-rs/toolchain@v1
+        with:
+          toolchain: stable
+          target: x86_64-unknown-linux-gnu
+
+      - name: Install cargo-horizon-mod
+        uses: actions-rs/cargo@v1
+        with:
+          command: install
+          args: --locked cargo-horizon-mod
+
+      - name: Build the mod
+        run: cargo horizon-mod build
+
+      - name: Deploy mod to Horizon native mods folder (simulated)
+        run: |
+          mkdir -p ~/.local/share/horizon/horizon-native-mods
+          cp target/horizon-mod/horizon_qol.hmod ~/.local/share/horizon/horizon-native-mods/horizon_qol.hmod
+          echo "Mod deployed successfully"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mod-horizon-qol-${{ github.semver_minor }}.${{ github.run_number }}
+          name: Horizon QoL Mod v${{ github.semver_minor }}.${{ github.run_number }}
+          files: |
+            target/horizon-mod/horizon_qol.hmod
+          generate_release_notes: true
