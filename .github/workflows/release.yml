@@ -1,5 +1,11 @@
 name: Release Horizon QoL Mod
 
+# Builds the mod and publishes a GitHub Release with the .hmod attached.
+#
+# The build needs cargo-horizon-mod, which is not on crates.io — it installs
+# from the Horizon repo (README > Using it). The SDK the mod compiles against
+# (.horizon/sdk, gitignored) is fetched by `cargo horizon-mod build` itself,
+# from the pinned build's release (horizon-mod.toml > [native] horizon).
 on:
   push:
     branches: [main]
@@ -10,38 +16,52 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      packages: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # The SDK pins Rust 1.99.1 (.horizon/sdk/sdk.json > toolchain.rust).
       - name: Set up Rust toolchain
-        uses: actions-rs/toolchain@v1
+        uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
-          toolchain: stable
-          target: x86_64-unknown-linux-gnu
+          toolchain: "1.99.1"
+
+      # The installed tool caches with the job, so later runs skip the build.
+      - name: Cache cargo-horizon-mod
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-horizon-mod
+          key: ${{ runner.os }}-cargo-horizon-mod-v1
 
       - name: Install cargo-horizon-mod
-        uses: actions-rs/cargo@v1
-        with:
-          command: install
-          args: --locked cargo-horizon-mod
+        run: |
+          if [ -x ~/.cargo/bin/cargo-horizon-mod ]; then
+            echo "already installed (cache hit)"
+          else
+            cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
+          fi
 
       - name: Build the mod
         run: cargo horizon-mod build
 
-      - name: Deploy mod to Horizon native mods folder (simulated)
+      - name: Check the build
         run: |
-          mkdir -p ~/.local/share/horizon/horizon-native-mods
-          cp target/horizon-mod/horizon_qol.hmod ~/.local/share/horizon/horizon-native-mods/horizon_qol.hmod
-          echo "Mod deployed successfully"
+          test -f target/horizon-mod/horizon_qol.hmod
+          ls -l target/horizon-mod/horizon_qol.hmod
+
+      # The release tag: the manifest's version plus the run number, so every
+      # release is new (v0.1.0.12, v0.1.0.13, ...).
+      - name: Read the mod's version
+        id: version
+        run: |
+          VERSION=$(grep -m1 '^version' horizon-mod.toml | sed 's/.*"\(.*\)".*/\1/')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: mod-horizon-qol-${{ github.semver_minor }}.${{ github.run_number }}
-          name: Horizon QoL Mod v${{ github.semver_minor }}.${{ github.run_number }}
-          files: |
-            target/horizon-mod/horizon_qol.hmod
+          tag_name: v${{ steps.version.outputs.version }}.${{ github.run_number }}
+          name: Horizon QoL v${{ steps.version.outputs.version }}.${{ github.run_number }}
+          files: target/horizon-mod/horizon_qol.hmod
           generate_release_notes: true
