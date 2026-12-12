@@ -22,17 +22,22 @@ jobs:
         uses: actions/checkout@v4
 
       # The SDK pins Rust 1.99.1 (.horizon/sdk/sdk.json > toolchain.rust).
+      # `cache-bin: false` matters: the action's own cache holds ~/.cargo/bin,
+      # and a binary installed by an older workflow revision (a tool from the
+      # repo's moving HEAD) would otherwise come back here and be taken for
+      # ours — that is exactly how the fingerprint failure survived the pin.
       - name: Set up Rust toolchain
         uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           toolchain: "1.99.1"
+          cache-bin: false
 
       # The installed tool caches with the job, so later runs skip the build.
       - name: Cache cargo-horizon-mod
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/cargo-horizon-mod
-          key: ${{ runner.os }}-cargo-horizon-mod-v2
+          key: ${{ runner.os }}-cargo-horizon-mod-v3
 
       # Pinned to the commit of 2026-11-20, the day of the pinned game build
       # (horizon-mod.toml > [native] horizon): the tool that pairs with it, and
@@ -42,7 +47,7 @@ jobs:
       - name: Install cargo-horizon-mod
         run: |
           if [ -x ~/.cargo/bin/cargo-horizon-mod ]; then
-            echo "already installed (cache hit)"
+            echo "already installed (cache hit): $(cargo horizon-mod --version 2>&1 | head -1)"
           else
             cargo install --locked \
               --git https://github.com/horizon-rust/horizon \
