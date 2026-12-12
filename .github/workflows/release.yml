@@ -32,14 +32,22 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/cargo-horizon-mod
-          key: ${{ runner.os }}-cargo-horizon-mod-v1
+          key: ${{ runner.os }}-cargo-horizon-mod-v2
 
+      # Pinned to the commit of 2026-11-20, the day of the pinned game build
+      # (horizon-mod.toml > [native] horizon): the tool that pairs with it, and
+      # the one the mod's manifest was written against. The moving HEAD has
+      # since grown stricter manifest checks (an OVERWRITE mixin must pin a
+      # fingerprint) that this manifest predates.
       - name: Install cargo-horizon-mod
         run: |
           if [ -x ~/.cargo/bin/cargo-horizon-mod ]; then
             echo "already installed (cache hit)"
           else
-            cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
+            cargo install --locked \
+              --git https://github.com/horizon-rust/horizon \
+              --rev 0e5055deae4b151f0dfeeeec8928b9392781e054 \
+              cargo-horizon-mod
           fi
 
       - name: Build the mod
