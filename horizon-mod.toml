@@ -189,6 +189,10 @@ source = "src/mixins/pvp_module.rs"
 id = "cosmetics"
 target = "horizon_client::game::cosmetics::Seat::player_layers"
 kind = "OVERWRITE"
+# The target function's source span sha256 in the pinned build (the launcher's
+# prebuilt-package/functions.json). The launcher refuses an OVERWRITE whose pin
+# no longer matches, so a game update can't silently drop the replacement.
+fingerprint = "7c662f6b032363422a696bd289f3dd72d1ad2c2bf7826c0be899a5eb7b0b8460"
 helper = "src/mixins/cosmetics.rs"
 bindings = [
   { name = "game", ty = "&mut Seat", value = "&mut *self" },
